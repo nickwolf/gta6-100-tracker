@@ -94,7 +94,7 @@ footer{padding-block:28px 48px;color:var(--soft);font-size:15px}footer p{max-wid
 </style>
 <main class="in"><div class="v" id="v-list"></div>
 <div class="v" id="v-secrets" hidden><p class="lead">Mysteries, easter eggs and quests with no line of their own in the 100% menu. Hints here avoid story spoilers; the linked guides may not.</p></div>
-<div class="v" id="v-achievements" hidden><p class="lead">All 54 achievements. PlayStation adds a Platinum, Vice Got a Price!, for earning the rest.</p></div></main>
+<div class="v" id="v-achievements" hidden><p class="lead">All 54 achievements. Many are linked to the rest of the tracker: finishing the matching item ticks the achievement, and ticking the achievement marks the item. PlayStation adds a Platinum, Vice Got a Price!, for earning the rest.</p></div></main>
 <section class="side" id="v-goals" hidden><div class="in"><h2>My goals</h2><p>Your own list, for anything the other tabs don’t cover.</p><ul id="sl"></ul>
 <form id="sf"><input id="st" type="text" maxlength="120" placeholder="Add a goal" aria-label="New side goal"><button>Add</button></form></div></section>
 <style>
@@ -1240,7 +1240,7 @@ Fix Railing|House repair
 Fix Wall|House repair
 Collect Felipe’s Gift|Only if you spare him in Bad Driver!
 Steal the Gold Blammer|Yasmani`);
-X.optional.push(['strange','Strangers and secret missions','One checklist counts all of these as optional tasks. Some also appear on the Secrets tab, so tick them in both places.',`Gellhorn’s Missing Tourists|Alvan
+X.optional.push(['strange','Strangers and secret missions','One checklist counts all of these as optional tasks. Some also appear on the Secrets tab, and ticking one ticks the other.',`Gellhorn’s Missing Tourists|Alvan
 Missing Person|Alvan
 The Final Flush|Dr. Merle
 Retest Freddie’s Defenses|Freddie
@@ -1350,8 +1350,48 @@ function panel(r){const o=rows[r.id];if(!o.x)return;const q=query(),deep=q&&!(r.
 const sum=v=>Y[v].filter(g=>g.id!=='c-str').reduce((a,g)=>[a[0]+gn(g),a[1]+g.items.length],[0,0]);
 function side2(v){const q=query();Y[v].forEach((g,x)=>{if(!g.e){$('v-'+v).append(mk(g,x===0));g.up=()=>side2(v)}up(g,q)});const n=$('v-'+v).querySelector('.none');if(n)n.hidden=Y[v].some(g=>!g.e.hidden)}
 function shown(id){const l=G[id].l;if(l[0]==='@')side2(l.slice(1));else paint(by[l])}
-function putTicks(id,m){T[id]=m;shown(id);total();save('ticks/'+id)}
-function tick(g,ks,on){if(!ready)return;const old=T[g.id],m={...old};ks.forEach(k=>{if(on)m[k]=1;else delete m[k]});hist.push(()=>putTicks(g.id,old));putTicks(g.id,m);$('undo').disabled=false}
+const has=p=>{const[g,k]=p.split('/');return!!T[g][k]},put=(p,on)=>{const[g,k]=p.split('/'),m={...T[g]};if(on)m[k]=1;else delete m[k];T[g]=m};
+// Linked items. same: always match each other. all: ticked once every listed item is; ticking it ticks them.
+// count: ticked once a requirement reaches n; ticking it raises the count to n. when: follows a test, one way only.
+const ga=g=>G[g].items.map(i=>g+'/'+i.k),same=(a,b)=>({a,b}),all=(a,list,from)=>({a,from,on:()=>list.every(has),make:()=>list.forEach(p=>put(p,1))}),count=(a,l,n)=>({a,from:by[l].name,on:()=>val(by[l])>=n,make:()=>V[l]=Math.max(V[l],n)}),when=(a,on,from,keep)=>({a,on,from,keep});
+let LINKS=[];const makeLinks=()=>LINKS=[
+ same('x-boost/the-final-flush','strange/the-final-flush'),same('c-str/dr-merle','strange/the-final-flush'),same('c-str/freddie','strange/retest-freddie-s-defenses'),
+ same('x-boost/hell-hole-garage','strange/defeat-satan'),same('x-boost/mushroom-trip','strange/mushroom-trip'),same('x-boost/bunker-hypnosis','strange/project-rumba'),
+ same('x-myst/president-russo-s-bunkers','strange/president-russo-s-bunkers'),same('x-myst/by-invitation-only','strange/by-invitation-only'),same('x-myst/hyde-island-hunt','strange/manhunt'),
+ same('x-rand/furry-rescue','strange/no-paws-clause'),same('x-meet/scarlet','strange/scarlet-sun'),same('x-meet/dunk-s-robbery-tips','strange/dunk-s-robbery-tips'),
+ same('c-char/baited-my-tackle','cal/catch-a-bigger-fish'),same('c-char/this-was-no-boat-accident','oneoff/maritime-dispute'),same('c-char/the-lone-rider','billy/hometown-heroes'),
+ same('c-char/road-to-rehabilitation','andy/puff-puff-pass'),same('c-char/spin-on-this','tyrone/spin-on-this'),same('c-char/supply-demand','randy/delivery-day'),when('g-kolt/kingpin-bowling',()=>has('c-rob/let-s-go-bowling'),'Let’s Go Bowling',true),
+ all('c-str/kirk',ga('kirk'),'Kirk'),all('c-str/kyle',ga('kyle'),'Kyle'),all('c-str/yago',ga('yago'),'Yago'),all('c-str/papa-audacity',ga('papa'),'Papa Audacity'),all('c-str/pilot-pete',ga('pete'),'Pilot Pete'),
+ all('c-str/alvan',['strange/gellhorn-s-missing-tourists','strange/missing-person'],'Strangers and secret missions'),
+ count('c-story/you-gotta-know-when-to-get-off','story',1),count('c-rob/dime-on-the-dollar','bills',250000),count('c-rob/maximum-withdrawal','vaults',5),
+ count('c-act/earn-cash-not-kudos','races',20),count('c-act/positive-mental-attitude','meditate',18),count('c-act/the-shootist','range',42),count('c-act/cunning-stunts','stunts',250),
+ count('c-col/you-wainker','wainkloc',100),count('c-col/don-t-touch-my-deck','cards',3),count('c-col/one-last-thing','challenges',50),
+ ...G['c-story'].items.filter(i=>i.k!=='you-gotta-know-when-to-get-off').map(i=>when('c-story/'+i.k,()=>V.story>=1,'Story completion',true)),
+ when('c-char/strangers-freaks',()=>ga('c-str').every(has),'Strangers & Freaks strands'),
+ when('c-char/fair-game',()=>['13-snapmatic-panther','14-snapmatic-coyote','15-snapmatic-white-fox'].some(k=>has('deck/'+k)),'Bret’s target decks'),
+ when('c-rob/pest-control',()=>X.gangs.every(g=>gn(g)),'Gang operations'),
+ when('c-act/top-fun',()=>{const w={};X.drones.forEach(g=>g.items.forEach(i=>{const l=i.n.split(', ')[0];w[l]=w[l]||T[g.id][i.k]}));return Object.values(w).every(Boolean)||val(by.drones)>=42},'Drone time trials'),
+ when('c-col/whip-it-good',()=>val(by.vehicles)>=100,'Base model vehicles scanned'),
+ when('c-misc/the-truth-is-out-there',()=>has('x-boost/ufo-questline'),'UFO questline'),
+ when('c-col/a-long-road',()=>R.every(done),'the 100% list')];
+// was: which rules held before the edit. t0: ticks before the edit, to tell which side of a link the person changed
+function settle(was,t0){const had=p=>{const[g,k]=p.split('/');return!!t0[g][k]},held=[];
+ for(let n=0;n<8;n++){let hit=0;LINKS.forEach((x,i)=>{
+  if(x.b){const a=has(x.a),b=has(x.b);if(a!==b){hit=1;if(a!==had(x.a)&&b===had(x.b))put(x.b,a);else if(b!==had(x.b)&&a===had(x.a))put(x.a,b);else{put(x.a,1);put(x.b,1)}}return}
+  const on=x.on(),a=has(x.a);
+  if(a&&!on){if(was[i]){if(!x.keep){put(x.a,0);hit=1}}else if(!had(x.a)&&x.make){x.make();hit=1}}
+  else if(on&&!a){if(was[i]&&had(x.a))held.push(x);put(x.a,1);hit=1}
+  was[i]=x.on()});if(!hit)break}return held}
+const keys=o=>Object.keys(o).sort().join();
+function commit(v0,t0){const ids=[],lines=new Set(),views=new Set();
+ for(const l in V)if(V[l]!==v0[l]){ids.push('progress/'+l);lines.add(l)}
+ for(const g in T)if(T[g]!==t0[g]&&keys(T[g])!==keys(t0[g])){ids.push('ticks/'+g);const l=G[g].l;l[0]==='@'?views.add(l.slice(1)):lines.add(l)}
+ lines.forEach(l=>paint(by[l]));views.forEach(side2);total();ids.forEach((id,i)=>save(id,350+i*80));return ids.length}
+// fresh: loading or restoring, where nothing counts as changed by hand, so links only ever add ticks
+function change(fn,fresh,quiet){if(!ready)return 0;const v0={...V},t0={...T},was=LINKS.map(x=>x.on?x.on():0);fn();const held=fresh?settle([],Object.fromEntries(Object.keys(T).map(g=>[g,{}]))):settle(was,t0),n=commit(v0,t0);
+ if(held.length){for(const v in Y)side2(v);say(`${G[held[0].a.split('/')[0]].items.find(i=>i.k===held[0].a.split('/')[1]).n} is linked to ${held[0].from}. Change it there to untick it.`)}
+ if(n&&!quiet){hist.push(()=>{const v1={...V},t1={...T};Object.assign(V,v0);for(const g in t0)T[g]=t0[g];commit(v1,t1)});$('undo').disabled=false}return n}
+function tick(g,ks,on){if(!failed.size)say('');change(()=>ks.forEach(k=>put(g.id+'/'+k,on)));shown(g.id)}
 function paint(r){const o=rows[r.id],d=done(r);o.e.classList.toggle('ok',d);if(document.activeElement!==o.inp)o.inp.value=f(r,val(r));
  o.u.style.width=part(r)*100+'%';o.t.textContent=r.need===1?`Worth ${r.w}%`:`${f(r,val(r))} of ${f(r,r.need)} needed${r.total>r.need?` (${r.total} exist)`:''}, worth ${r.w}%`;
  o.b.textContent=r.need===1?(d?'Mark unfinished':'Mark finished'):'Done';o.b.disabled=!ready||(d&&r.need>1);$('w'+R.indexOf(r)).classList.toggle('on',d);panel(r);if(r.id==='meditate')paint(by.optional)}
@@ -1385,8 +1425,8 @@ function route(){const h=location.hash.slice(1);view=['secrets','achievements','
 document.querySelectorAll('#tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();try{history.replaceState(null,'',a.hash)}catch(x){}if(location.hash!==a.hash)location.hash=a.hash;route()});addEventListener('hashchange',route);
 function lock(){document.querySelectorAll('.side button,.side input,.v .g input,#bk button').forEach(e=>e.disabled=!ready);R.forEach(r=>{rows[r.id].e.querySelectorAll('button,input').forEach(e=>e.disabled=!ready&&!e.dataset.free);paint(r)});$('undo').disabled=!ready||!hist.length}
 function say(t){$('msg').textContent=t;$('msg').hidden=!t}
-function set(r,n,undoing){if(!ready)return;n=Math.max(0,Math.min(r.total||9999999,Math.round(n)||0));{const t=tk(r);if(n<t){n=t;say('That count comes from ticked items. Untick some to go lower.')}else if(!failed.size)say('')}if(n===V[r.id])return paint(r);
- if(!undoing){const old=V[r.id];hist.push(()=>set(r,old,true))}V[r.id]=n;paint(r);total();$('undo').disabled=!hist.length;save('progress/'+r.id)}
+function set(r,n){if(!ready)return;n=Math.max(0,Math.min(r.total||9999999,Math.round(n)||0));const t=tk(r);if(n<t){n=t;say('That count comes from ticked items. Untick some to go lower.')}else if(!failed.size)say('');
+ if(n===V[r.id])return paint(r);change(()=>V[r.id]=n);paint(r)}
 function save(id,ms=350){if(!db)return;clearTimeout(wait[id]);wait[id]=setTimeout(()=>push(id),ms)}
 const now=p=>{const[c,i]=p.split('/');return c==='ticks'?T[i]:V[i]};
 async function push(id){if(busy[id])return save(id);wait[id]=0;busy[id]=1;const v=now(id);
@@ -1432,20 +1472,17 @@ async function decode(c){c=c.replace(/\s/g,'');const z=c.match(/^GTA6([ZJ])\.([A
    const len=+v[0],w=v.slice(op==='M'?3:1),hs=new Set(w.match(new RegExp('.{'+len+'}','g'))||[]),old=Object.entries(RENAMED).filter(e=>e[0].startsWith(id+'/')),is=k=>hs.has(hash(k,len))||old.some(e=>e[1]===k&&hs.has(hash(e[0].slice(id.length+1),len)));
    o.t[id]=all(g).filter(k=>is(k)===(op==='T'));if(op==='M'&&parseInt(v.slice(1,3),36)!==g.items.length)o.odd.push(g.name)}}
  return o}
-function apply(o,add){let n=0;const go=id=>save(id,n++*80);
- R.forEach(r=>{let v=Math.floor(Number(o.p?.[r.id]))||0;v=Math.max(0,Math.min(r.total||9999999,v));if(add)v=Math.max(v,V[r.id]);if(v!==V[r.id]){V[r.id]=v;go('progress/'+r.id)}});
- for(const id in G){const known=new Set(G[id].items.map(i=>i.k)),a=(Array.isArray(o.t?.[id])?o.t[id]:[]).map(k=>fix(id,String(k))).filter(k=>known.has(k)),m=Object.fromEntries([...(add?Object.keys(T[id]):[]),...a].map(k=>[k,1]));
-  if(Object.keys(m).sort().join()!==Object.keys(T[id]).sort().join()){T[id]=m;go('ticks/'+id)}}
- R.forEach(paint);total();lay();return n}
+function apply(o,add){R.forEach(r=>{let v=Math.floor(Number(o.p?.[r.id]))||0;v=Math.max(0,Math.min(r.total||9999999,v));V[r.id]=add?Math.max(v,V[r.id]):v});
+ for(const id in G){const known=new Set(G[id].items.map(i=>i.k)),a=(Array.isArray(o.t?.[id])?o.t[id]:[]).map(k=>fix(id,String(k))).filter(k=>known.has(k));T[id]=Object.fromEntries([...(add?Object.keys(T[id]):[]),...a].map(k=>[k,1]))}}
 async function restore(add){if(!ready)return;const b=$('bmsg');let o;try{o=await decode($('code').value)}catch(e){b.textContent='That code isn’t valid. Copy the whole code, starting with GTA6.';return}
- const old=state(),n=apply(o,add);if(n){hist.push(()=>apply(old));$('undo').disabled=false}
+ change(()=>apply(o,add),true);lay();
  const goals=(Array.isArray(o.s)?o.s:[]).filter(g=>Array.isArray(g)&&typeof g[0]==='string'&&g[0].trim()).slice(0,500).map(([t,d])=>[t.slice(0,120),!!d]),want=new Set(goals.map(g=>g[0]));let bad=0,at=Date.now();
  for(const[t,done]of goals){const h=side.find(z=>z.t===t);if(h&&(add||!!h.done===done))continue;const id=h?h.id:'g'+(at++).toString(36),x={t,done,at:h?.at||at};if(db)try{await db.doc('side/'+id).set(x)}catch(e){bad++}else{side=side.filter(z=>z.id!==id);side.push({id,...x})}}
  if(!add)for(const h of side.filter(z=>!want.has(z.t)))if(db)try{await db.doc('side/'+h.id).delete()}catch(e){bad++}else side=side.filter(z=>z!==h);
  drawSide();b.textContent=bad?'Restored, but some of your goals didn’t save. Try the code again.':add?'Added. Your progress now includes everything in that code.':'Replaced. Your progress now matches that code.';if(o.odd.length)b.textContent+=' These lists have changed since the code was made, so check them: '+[...new Set(o.odd)].join(', ')+'.'}
 $('bmake').onclick=async()=>{const c=encode();$('code').value=c;$('code').select();try{await navigator.clipboard.writeText(c);$('bmsg').textContent='Copied. Paste it somewhere safe.'}catch(e){$('bmsg').textContent='Your code is in the box, selected. Copy it and keep it somewhere safe.'}};
 $('badd').onclick=()=>restore(true);$('brep').onclick=()=>restore(false);
-R.forEach(paint);total();lay();lock();drawSide();route();
+makeLinks();R.forEach(paint);total();lay();lock();drawSide();route();
 // outside Claude (a copy hosted elsewhere) progress is kept in this browser
 function local(){const K='gta6-tracker-data',subs=[];let D={};const read=()=>{const t=localStorage.getItem(K);D=t?JSON.parse(t):{}},tell=()=>subs.forEach(([c,g])=>g(snap(c)));try{read()}catch(e){}
  addEventListener('storage',e=>{if(e.key===K)try{read();tell()}catch(x){}});
@@ -1454,7 +1491,7 @@ function local(){const K='gta6-tracker-data',subs=[];let D={};const read=()=>{co
  return{doc:p=>({set:async d=>put(()=>D[p]=d),update:async d=>put(()=>D[p]={...D[p],...d}),delete:async()=>put(()=>delete D[p])}),collection:c=>({onSnapshot:g=>{subs.push([c,g]);setTimeout(()=>g(snap(c)))}})}}
 (async()=>{
  const timer=setTimeout(()=>{if(!ready)say('Can’t reach your saved progress. Editing stays off so nothing gets overwritten. Reload to try again.')},10000);
- const start=m=>{clearTimeout(timer);if(!ready){ready=true;lock();lay()}say(m)};
+ const start=m=>{clearTimeout(timer);if(!ready){ready=true;change(()=>{},true,true);lock();lay()}say(m)};
  try{db=window.claude?.use?await claude.use('db'):local()}catch(e){db=null}
  if(!db)return start('Saving isn’t available in this view. Open the page while signed in to Claude to keep your progress.');
  const oops=()=>say('Lost the connection to your saved progress. Reload the page.');
